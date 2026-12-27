@@ -51,6 +51,7 @@ pub struct Reserve {
 impl Reserve {
     pub const SIZE: usize = 5 + 32 * 11 + 8 * 2 + 8 + 4 + 8 * 5 + PARAM_BYTES + 28 + 8 * 9;
 
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         bump: u8,
         quote_decimals: u8,
@@ -260,6 +261,7 @@ pub struct Ticket {
 impl Ticket {
     pub const SIZE: usize = 4 + 32 * 3 + 8 * 4 + 8 * 3;
 
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         bump: u8,
         reserve: [u8; 32],

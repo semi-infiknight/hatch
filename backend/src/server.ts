@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { computeReserve } from './domain/band.js';
 import { buildEd25519Instruction, encodePayload, signPayload, type SignerKey } from './domain/attestation.js';
 import { plan, type ReserveSnapshot } from './domain/planner.js';
+import { decodeReserve } from './domain/accounts.js';
 import { MemoryStore } from './store.js';
 import { TAG } from './domain/units.js';
 
@@ -190,6 +191,29 @@ export function buildServer(options: ServerOptions = {}) {
     if (!ticket) return reply.code(404).send({ error: 'unknown ticket' });
     store.putTicket({ ...ticket, status: 'shipped', ...body });
     return { ok: true };
+  });
+
+  app.post('/decode/reserve', async (request, reply) => {
+    const body = z.object({ dataHex: z.string().regex(/^[0-9a-fA-F]+$/) }).parse(request.body);
+    try {
+      const reserve = decodeReserve(new Uint8Array(Buffer.from(body.dataHex, 'hex')));
+      return {
+        ...reserve,
+        itemPriceUsd: reserve.itemPriceUsd.toString(),
+        stockPriceUsd: reserve.stockPriceUsd.toString(),
+        pricesTs: reserve.pricesTs.toString(),
+        inventoryUnits: reserve.inventoryUnits.toString(),
+        liabilityUnits: reserve.liabilityUnits.toString(),
+        claimsUnits: reserve.claimsUnits.toString(),
+        supply: reserve.supply.toString(),
+        tokensPerItem: reserve.tokensPerItem.toString(),
+        navQuoteQ12: reserve.navQuoteQ12.toString(),
+        ticketsOpened: reserve.ticketsOpened.toString(),
+        feesQuoteAccrued: reserve.feesQuoteAccrued.toString(),
+      };
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : 'decode failed' });
+    }
   });
 
   app.get('/tickets', async (request) => {

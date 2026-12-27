@@ -11,6 +11,9 @@ repository.workspace = true
 [dev-dependencies]
 proptest = "1.9"
 
+[lints]
+workspace = true
+
 [features]
 default = []
 std = []

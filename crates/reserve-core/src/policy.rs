@@ -83,7 +83,7 @@ pub fn next_ratio(
 
 pub fn ensure_backed(inventory_units: u64, supply: u64, ratio: u64) -> Result<()> {
     let covered = math::backed_supply(inventory_units, ratio)?;
-    if covered < supply {
+    if covered < supply as u128 {
         return Err(Error::SolvencyBroken);
     }
     Ok(())

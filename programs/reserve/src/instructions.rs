@@ -147,6 +147,14 @@ fn recompute_nav(reserve: &mut Reserve, quote_assets: u64, now: i64) -> ProgramR
     Ok(())
 }
 
+fn require_supply_sync(reserve: &Reserve, base_mint: &AccountView) -> ProgramResult {
+    let mint = mint_info(base_mint)?;
+    if mint.supply != reserve.supply {
+        return Err(to_program_error(reserve_core::Error::InvalidAccount));
+    }
+    Ok(())
+}
+
 fn require_active(reserve: &Reserve) -> ProgramResult {
     if !reserve.is_active() {
         return Err(to_program_error(reserve_core::Error::InvalidStatus));
@@ -196,6 +204,9 @@ pub fn init_reserve(
 
     let base_mint_data = mint_info(base_mint)?;
     let quote_mint_data = mint_info(quote_mint)?;
+    if base_mint_data.supply != 0 {
+        return Err(to_program_error(reserve_core::Error::InvalidParam));
+    }
     if quote_mint_data.decimals != quote_decimals || base_mint_data.decimals != base_decimals {
         return Err(to_program_error(reserve_core::Error::InvalidParam));
     }
@@ -205,7 +216,7 @@ pub fn init_reserve(
     }
 
     let brand = load_brand(brand_account, program_id)?;
-    if &brand.quote_mint != &quote_mint_key {
+    if brand.quote_mint != quote_mint_key {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
 
@@ -256,7 +267,7 @@ pub fn init_brand_vault(
         return Err(ProgramError::IncorrectProgramId);
     }
     let vault = token_info(quote_vault)?;
-    if &vault.mint != &quote_mint_key || &vault.owner != brand_account.address().as_array() {
+    if vault.mint != quote_mint_key || &vault.owner != brand_account.address().as_array() {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
     match mint_info(share_mint)?.authority {
@@ -291,7 +302,7 @@ pub fn set_pool(program_id: &Address, accounts: &mut [AccountView], _data: &[u8]
 
     let quote = token_info(quote_vault)?;
     let base = token_info(base_vault)?;
-    if &quote.mint != &reserve.quote_mint || &base.mint != &reserve.base_mint {
+    if quote.mint != reserve.quote_mint || base.mint != reserve.base_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
     if &quote.owner != reserve_account.address().as_array()
@@ -456,9 +467,10 @@ pub fn deposit_item(
         return Err(to_program_error(reserve_core::Error::InvalidSignature));
     }
     let deposited = token_info(depositor_base)?;
-    if &deposited.mint != &reserve.base_mint {
+    if deposited.mint != reserve.base_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
+    require_supply_sync(&reserve, base_mint)?;
 
     let minted = tokens_for_units(payload.inventory_delta_units, reserve.tokens_per_item)
         .map_err(to_program_error)?;
@@ -520,6 +532,8 @@ pub fn issue(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) ->
     require_key(quote_mint, &reserve.quote_mint)?;
     require_key(base_mint, &reserve.base_mint)?;
 
+    require_supply_sync(&reserve, base_mint)?;
+
     let now = Clock::get()?.unix_timestamp;
     ensure_price_age(now, reserve.prices_ts, reserve.params.max_price_age_secs)
         .map_err(to_program_error)?;
@@ -560,7 +574,7 @@ pub fn issue(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) ->
     let units = units_for_quote(quote_in, price).map_err(to_program_error)?;
 
     let purchased = token_info(buyer_quote)?;
-    if &purchased.mint != &reserve.quote_mint {
+    if purchased.mint != reserve.quote_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
 
@@ -626,6 +640,7 @@ pub fn redeem(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) -
     let mut reserve = load_reserve(reserve_account, program_id)?;
     require_active(&reserve)?;
     require_key(base_mint, &reserve.base_mint)?;
+    require_supply_sync(&reserve, base_mint)?;
     let now = Clock::get()?.unix_timestamp;
     ensure_price_age(now, reserve.prices_ts, reserve.params.max_price_age_secs)
         .map_err(to_program_error)?;
@@ -954,11 +969,11 @@ pub fn route_fees(
     .map_err(to_program_error)?;
 
     let brand_info = token_info(brand_quote_vault)?;
-    if &brand_info.mint != &reserve.quote_mint {
+    if brand_info.mint != reserve.quote_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
     let ops_info = token_info(ops_vault)?;
-    if &ops_info.mint != &reserve.quote_mint {
+    if ops_info.mint != reserve.quote_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
 
@@ -984,7 +999,7 @@ pub fn route_fees(
     }
 
     let mut brand = load_brand(brand_account, program_id)?;
-    if &brand.quote_mint != &reserve.quote_mint {
+    if brand.quote_mint != reserve.quote_mint {
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     }
     brand.fees_quote = brand
@@ -1120,9 +1135,9 @@ pub fn add_liquidity(
     if slice_count > slices.len() {
         return Err(ProgramError::InvalidInstructionData);
     }
-    for index in 0..slice_count {
+    for (index, slot) in slices.iter_mut().take(slice_count).enumerate() {
         let offset = 98 + index * 2;
-        slices[index] = (read_u8(data, offset)?, read_u8(data, offset + 1)?);
+        *slot = (read_u8(data, offset)?, read_u8(data, offset + 1)?);
     }
 
     let args = LiquidityArgs {
@@ -1206,9 +1221,9 @@ pub fn remove_liquidity(
     if slice_count > slices.len() {
         return Err(ProgramError::InvalidInstructionData);
     }
-    for index in 0..slice_count {
+    for (index, slot) in slices.iter_mut().take(slice_count).enumerate() {
         let offset = cursor + 1 + index * 2;
-        slices[index] = (read_u8(data, offset)?, read_u8(data, offset + 1)?);
+        *slot = (read_u8(data, offset)?, read_u8(data, offset + 1)?);
     }
 
     let bump = [reserve.bump];

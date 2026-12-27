@@ -156,27 +156,24 @@ pub fn free_units(inventory_units: u64, claims_units: u64) -> u64 {
     inventory_units.saturating_sub(claims_units)
 }
 
-pub fn backed_supply(inventory_units: u64, tokens_per_item: u64) -> Result<u64> {
+pub fn backed_supply(inventory_units: u64, tokens_per_item: u64) -> Result<u128> {
     if tokens_per_item == 0 {
         return Err(Error::InvalidParam);
     }
-    mul_div_floor_u64(inventory_units, tokens_per_item, ITEM_SCALE)
+    mul_div_floor(
+        inventory_units as u128,
+        tokens_per_item as u128,
+        ITEM_SCALE as u128,
+    )
 }
 
 pub fn backing_bps(inventory_units: u64, supply: u64, tokens_per_item: u64) -> Result<u64> {
     if supply == 0 {
         return Ok(BPS_DENOMINATOR as u64);
     }
-    let covered = mul_div_floor(
-        inventory_units as u128,
-        tokens_per_item as u128,
-        ITEM_SCALE as u128,
-    )?;
-    to_u64(mul_div_floor(
-        covered,
-        BPS_DENOMINATOR as u128,
-        supply as u128,
-    )?)
+    let covered = backed_supply(inventory_units, tokens_per_item)?;
+    let bps = mul_div_floor(covered, BPS_DENOMINATOR as u128, supply as u128)?;
+    Ok(bps.min(u64::MAX as u128) as u64)
 }
 
 pub fn liability_adjusted_inventory(inventory_units: u64, liability_units: u64) -> u64 {

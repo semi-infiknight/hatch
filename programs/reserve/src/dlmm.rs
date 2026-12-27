@@ -9,8 +9,6 @@ pub const CLAIM_FEE2: [u8; 8] = [112, 191, 101, 171, 28, 144, 127, 187];
 pub const ADD_LIQUIDITY_BY_STRATEGY2: [u8; 8] = [3, 221, 149, 218, 111, 141, 118, 213];
 pub const REMOVE_LIQUIDITY2: [u8; 8] = [230, 215, 82, 127, 241, 101, 227, 146];
 
-pub const STRATEGY_SPOT_BALANCED: u8 = 3;
-
 const MAX_CPI_ACCOUNTS: usize = 48;
 
 pub struct LiquidityArgs {
@@ -173,11 +171,6 @@ pub fn add_liquidity_by_strategy2(
         InstructionAccount::readonly(event_authority.address()),
         InstructionAccount::readonly(dlmm_program.address()),
     ];
-    let instruction = InstructionView {
-        program_id: dlmm_program.address(),
-        data: &data,
-        accounts: &fixed,
-    };
     let mut views: [&AccountView; MAX_CPI_ACCOUNTS] = [dlmm_program; MAX_CPI_ACCOUNTS];
     let total = 14 + remaining.len();
     if total > MAX_CPI_ACCOUNTS {

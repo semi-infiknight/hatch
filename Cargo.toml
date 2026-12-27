@@ -2,6 +2,9 @@
 resolver = "3"
 members = ["crates/reserve-core", "programs/reserve"]
 
+[workspace.lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }
+
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
@@ -10,7 +13,7 @@ repository = "https://github.com/semi-infiknight/hatch"
 
 [workspace.dependencies]
 reserve-core = { path = "crates/reserve-core", default-features = false }
-pinocchio = "0.12"
+pinocchio = { version = "0.12" }
 
 [profile.release]
 overflow-checks = true

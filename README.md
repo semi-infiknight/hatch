@@ -24,15 +24,18 @@ tokenized stock, market-made on Meteora DLMM, and funded into physical inventory
 | `docs/ARCHITECTURE.md` | Accounts, instructions, CPI surfaces, data flow |
 | `docs/ECONOMICS.md` | The invariant that makes redemption NAV-neutral, bands, worked example |
 | `docs/THREAT-MODEL.md` | Attacks and the guard for each |
+| `fixtures/reserve-account.hex` | Committed `Reserve` account bytes, decoded by both Rust and TypeScript tests |
+| `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, Rust tests, backend typecheck + tests, informational SBF build |
 | `docs/RUNBOOK.md` | Devnet bring-up, mainnet readiness gates, fulfilment operations |
 
 ## Quickstart
 
 ```bash
-cargo test -p reserve-core          # pricing and policy invariants (19 tests)
-cargo build -p reserve-program      # host build of the on-chain program
+cargo test --workspace              # 19 example + 8 property + 1 fixture test
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --workspace             # host build of the on-chain program
 cd backend && npm install
-npx vitest run                      # domain parity + planner tests (18 tests)
+npx vitest run                      # 27 tests: payload, account layout, encoders, planner, oracle
 npx tsc -p tsconfig.json --noEmit   # typecheck
 ```
 
@@ -44,6 +47,9 @@ cargo build-sbf --manifest-path programs/reserve/Cargo.toml
 
 ## Status
 
-Phase 1 — contracts and control plane. The program compiles for both host and SBF, the math is property-tested,
-and the backend payload encoding is byte-verified against the Rust layout. Not yet done, in order:
-devnet integration tests against the live DLMM program, Drizzle persistence behind the API, and the launch UI.
+Phase 1 — contracts and control plane. The program compiles for host and SBF, the math is property-tested
+(`proptest`, including the NAV-neutrality and solvency-bound invariants), and the backend both decodes the reserve
+account and re-encodes every instruction, byte-verified against a fixture the Rust tests assert on.
+
+Not yet done, in order: devnet integration tests against the live DLMM program, Drizzle persistence behind the API,
+the launch UI, and attestor bonding/slashing.
