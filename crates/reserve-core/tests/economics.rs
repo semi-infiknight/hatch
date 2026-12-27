@@ -291,3 +291,35 @@ fn nav_counts_item_backing_and_quote_assets() {
     assert!(burned >= plain + (plain * 300) / 10_000);
     assert_eq!(burned, 5_150_000_000);
 }
+
+#[test]
+fn default_params_satisfy_the_fee_and_band_invariants() {
+    Params::default().validate().unwrap();
+}
+
+#[test]
+fn fee_parts_must_sum_to_the_denominator_within_the_cap() {
+    let split = Params {
+        sku_fee_bps: 6_000,
+        brand_fee_bps: 2_000,
+        ops_fee_bps: 2_000,
+        ..Params::default()
+    };
+    split.validate().unwrap();
+
+    let mut unbalanced = split;
+    unbalanced.sku_fee_bps = 5_900;
+    assert!(unbalanced.validate().is_err());
+
+    let out_of_band = Params {
+        issue_premium_bps: MAX_ISSUE_PREMIUM_BPS + 1,
+        ..Params::default()
+    };
+    assert!(out_of_band.validate().is_err());
+
+    let zero_move = Params {
+        max_ratio_move_bps: 0,
+        ..Params::default()
+    };
+    assert!(zero_move.validate().is_err());
+}

@@ -23,7 +23,7 @@ pub const TICKET_OPEN: u8 = 0;
 pub const TICKET_FULFILLED: u8 = 1;
 pub const TICKET_CANCELLED: u8 = 2;
 
-pub const MAX_FEE_BPS: u16 = 2_000;
+pub const MAX_FEE_BPS: u16 = BPS_DENOMINATOR as u16;
 pub const MAX_REDEEM_FEE_BPS: u16 = 1_000;
 pub const MAX_ISSUE_PREMIUM_BPS: u16 = 5_000;
 pub const MAX_RATIO_MOVE_BPS: u16 = 5_000;
