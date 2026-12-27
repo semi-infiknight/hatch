@@ -64,7 +64,9 @@ Program id `LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`. CPI is hand-encoded ag
   the reserve's token balances before and after the CPI, so `fees_quote_accrued` and `fees_base_accrued` track what
   actually landed rather than trusting an event.
 * `add_liquidity_by_strategy2` / `remove_liquidity2` — fixed accounts plus bin arrays passed through as remaining
-  accounts, with the strategy parameters and slice descriptors supplied by the position manager.
+  accounts, with the strategy parameters and slice descriptors supplied by the position manager. The CPI builds a
+  20-slot account table (14 fixed, 6 remaining) to stay inside the 4 KiB SBF stack frame, and returns
+  `InvalidArgument` when a strategy needs more bin arrays than that for a single call.
 
 The reserve owns its position, so the LP **is** the market maker: liquidity sits in the band between the redemption
 floor and the issuance cap, and rebalancing keeps it there. Fee income therefore scales with the same arbitrage

@@ -9,7 +9,7 @@ pub const CLAIM_FEE2: [u8; 8] = [112, 191, 101, 171, 28, 144, 127, 187];
 pub const ADD_LIQUIDITY_BY_STRATEGY2: [u8; 8] = [3, 221, 149, 218, 111, 141, 118, 213];
 pub const REMOVE_LIQUIDITY2: [u8; 8] = [230, 215, 82, 127, 241, 101, 227, 146];
 
-const MAX_CPI_ACCOUNTS: usize = 48;
+const MAX_CPI_ACCOUNTS: usize = 20;
 
 pub struct LiquidityArgs {
     pub amount_x: u64,

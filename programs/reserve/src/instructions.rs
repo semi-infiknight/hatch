@@ -531,6 +531,9 @@ pub fn issue(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) ->
     require_active(&reserve)?;
     require_key(quote_mint, &reserve.quote_mint)?;
     require_key(base_mint, &reserve.base_mint)?;
+    if reserve.supply == 0 {
+        return Err(to_program_error(reserve_core::Error::InvalidStatus));
+    }
 
     require_supply_sync(&reserve, base_mint)?;
 
