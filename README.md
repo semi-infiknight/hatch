@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hatch Reserve
 
-## Getting Started
+A launchpad for **brand reserves**: each token is a permanent claim on one sealed SKU, quoted in that brand's
+tokenized stock, market-made on Meteora DLMM, and funded into physical inventory by its own trading fees.
 
-First, run the development server:
+`$SV151` generalised: pick any collector item, launch a reserve for it, and let the fee flywheel buy the item.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+                     trading fees
+  traders ──swap──▶ DLMM pool (R/SKU ⇄ $NKE) ──claim──▶ reserve quote vault
+     ▲                        │                              │
+     │                        │ 50% SKU                    │ 30% brand stock
+     │                        ▼                              ▼
+  redemption ◀── ticket ◀── physical vault ◀── procurement ──▶ brand index ($NKE sleeve)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What is in the repo
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Path | Purpose |
+| --- | --- |
+| `programs/reserve` | Pinocchio on-chain program: reserve state, attestations, issue/redeem, fee routing, DLMM CPI |
+| `crates/reserve-core` | `no_std` state layout, pricing math, policy engine shared by program and backend |
+| `backend` | TypeScript control plane: oracle publisher, NAV/ratio planner, redemption ledger, HTTP API |
+| `docs/ARCHITECTURE.md` | Accounts, instructions, CPI surfaces, data flow |
+| `docs/ECONOMICS.md` | The invariant that makes redemption NAV-neutral, bands, worked example |
+| `docs/THREAT-MODEL.md` | Attacks and the guard for each |
+| `docs/RUNBOOK.md` | Devnet bring-up, mainnet readiness gates, fulfilment operations |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quickstart
 
-## Learn More
+```bash
+cargo test -p reserve-core          # pricing and policy invariants (19 tests)
+cargo build -p reserve-program      # host build of the on-chain program
+cd backend && npm install
+npx vitest run                      # domain parity + planner tests (18 tests)
+npx tsc -p tsconfig.json --noEmit   # typecheck
+```
 
-To learn more about Next.js, take a look at the following resources:
+SBF build (requires Agave toolchain):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cargo build-sbf --manifest-path programs/reserve/Cargo.toml
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Status
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Phase 1 — contracts and control plane. The program compiles for both host and SBF, the math is property-tested,
+and the backend payload encoding is byte-verified against the Rust layout. Not yet done, in order:
+devnet integration tests against the live DLMM program, Drizzle persistence behind the API, and the launch UI.

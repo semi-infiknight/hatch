@@ -1,0 +1,23 @@
+[package]
+name = "reserve-program"
+description = "Hatch brand reserve program: DLMM-backed SKU reserves with physical redemption"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "reserve_program"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+reserve-core = { workspace = true }
+pinocchio = { version = "0.12", features = ["cpi"] }
+
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-address = { version = "2", features = ["curve25519"] }
+
+[features]
+default = []
+host = []
+no-entrypoint = []

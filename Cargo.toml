@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/reserve-core", "programs/reserve"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/semi-infiknight/hatch"
+
+[workspace.dependencies]
+reserve-core = { path = "crates/reserve-core", default-features = false }
+pinocchio = "0.12"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+strip = true
