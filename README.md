@@ -25,24 +25,21 @@ tokenized stock, market-made on Meteora DLMM, and funded into physical inventory
 | `docs/ECONOMICS.md` | The invariant that makes redemption NAV-neutral, bands, worked example |
 | `docs/THREAT-MODEL.md` | Attacks and the guard for each |
 | `fixtures/reserve-account.hex` | Committed `Reserve` account bytes, decoded by both Rust and TypeScript tests |
-| `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, Rust tests, SBF build, backend typecheck + tests |
+| `programs/mock-token` | Minimal SPL-token-compatible program so the harness can move real tokens |
+| `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, SBF build, Rust tests, backend typecheck + tests |
 | `docs/RUNBOOK.md` | Devnet bring-up, mainnet readiness gates, fulfilment operations |
 
 ## Quickstart
 
 ```bash
-cargo test --workspace              # 19 example + 8 property + 1 fixture test
+cargo build-sbf --manifest-path programs/reserve/Cargo.toml
+cargo build-sbf --manifest-path programs/mock-token/Cargo.toml
+cargo test --workspace              # 21 example + 8 property + 1 fixture + 7 live-program tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build --workspace             # host build of the on-chain program
 cd backend && npm install
 npx vitest run                      # 27 tests: payload, account layout, encoders, planner, oracle
 npx tsc -p tsconfig.json --noEmit   # typecheck
-```
-
-SBF build (requires Agave toolchain):
-
-```bash
-cargo build-sbf --manifest-path programs/reserve/Cargo.toml
 ```
 
 ## Status
@@ -51,5 +48,9 @@ Phase 1 — contracts and control plane. The program compiles for host and SBF, 
 (`proptest`, including the NAV-neutrality and solvency-bound invariants), and the backend both decodes the reserve
 account and re-encodes every instruction, byte-verified against a fixture the Rust tests assert on.
 
-Not yet done, in order: devnet integration tests against the live DLMM program, Drizzle persistence behind the API,
+`programs/reserve/tests/integration.rs` runs the compiled `.so` in `litesvm` against real SPL-token transfers and the
+ed25519 precompile: brand and reserve creation, pool binding, signed price attestation with replay rejection, genesis
+deposit, issuance priced off NAV, redemption tickets and cancellation, and the bootstrap guard on issuance.
+
+Not yet done, in order: devnet run against the live DLMM program, Drizzle persistence behind the API,
 the launch UI, and attestor bonding/slashing.

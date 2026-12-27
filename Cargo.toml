@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/reserve-core", "programs/reserve"]
+members = ["crates/reserve-core", "programs/reserve", "programs/mock-token"]
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }

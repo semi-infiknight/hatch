@@ -1,0 +1,17 @@
+[package]
+name = "mock-token-program"
+description = "Minimal SPL-token-compatible program for integration tests (transfer, mint_to, burn)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "mock_token_program"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio = { workspace = true }
+
+[lints]
+workspace = true
