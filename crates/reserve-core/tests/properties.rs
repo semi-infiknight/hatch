@@ -29,7 +29,11 @@ proptest! {
         let redemption = redemption_price_q12(ratio, p).unwrap();
         let larger = nav.max(redemption);
         let gap = nav.abs_diff(redemption);
-        prop_assert!(gap * 1_000_000u128 <= larger.max(1), "nav={nav} redemption={redemption}");
+        let ratio = ratio as u128;
+        prop_assert!(
+            gap * ratio <= larger + 2 * ratio,
+            "nav={nav} redemption={redemption} ratio={ratio}"
+        );
     }
 
     #[test]

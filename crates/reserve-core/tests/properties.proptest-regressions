@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 0d49580afc7dc7c728d926581bb720a955be10be0a321ff9929777c1d9c8bf9e # shrinks to s = 1000000, i = 183133322, current = 107009981830613000, move_bps = 1
+cc 267f4b78fcb17be6c58500371ddc9a1d7a85c545f7872b39b9562806f89ff8d1 # shrinks to s = 31844140188, i = 4305593838856, p = 545602

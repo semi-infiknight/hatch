@@ -6,9 +6,12 @@ mod error;
 mod instructions;
 mod util;
 
-use pinocchio::{entrypoint, error::ProgramError, AccountView, Address, ProgramResult};
+use pinocchio::{
+    entrypoint, error::ProgramError, nostd_panic_handler, AccountView, Address, ProgramResult,
+};
 
 entrypoint!(process_instruction);
+nostd_panic_handler!();
 
 pub const TAG_INIT_RESERVE: u8 = 0;
 pub const TAG_INIT_BRAND: u8 = 1;
