@@ -25,7 +25,7 @@ tokenized stock, market-made on Meteora DLMM, and funded into physical inventory
 | `docs/ECONOMICS.md` | The invariant that makes redemption NAV-neutral, bands, worked example |
 | `docs/THREAT-MODEL.md` | Attacks and the guard for each |
 | `fixtures/reserve-account.hex` | Committed `Reserve` account bytes, decoded by both Rust and TypeScript tests |
-| `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, Rust tests, backend typecheck + tests, informational SBF build |
+| `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, Rust tests, SBF build, backend typecheck + tests |
 | `docs/RUNBOOK.md` | Devnet bring-up, mainnet readiness gates, fulfilment operations |
 
 ## Quickstart

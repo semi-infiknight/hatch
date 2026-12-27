@@ -42,9 +42,8 @@ jobs:
       - run: npx vitest run
 
   sbf:
-    name: SBF build (informational until the Agave toolchain is pinned in CI)
+    name: SBF build (cargo-build-sbf)
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -53,3 +52,4 @@ jobs:
           sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - run: cargo build-sbf --manifest-path programs/reserve/Cargo.toml
+      - run: ls -la target/deploy
