@@ -1,0 +1,19 @@
+[package]
+name = "reserve-core"
+description = "State layout, pricing and policy math for Hatch brand reserves"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1.9"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+std = []
