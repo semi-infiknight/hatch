@@ -138,11 +138,26 @@ export function fulfilTicket(input: { carrierHash: Uint8Array | string }): Instr
   };
 }
 
-export function claimFees(input: { minBinId: number; maxBinId: number }): InstructionSpec {
+export function claimFees(input: {
+  minBinId: number;
+  maxBinId: number;
+  slices?: readonly (readonly [number, number])[];
+}): InstructionSpec {
+  const slices = input.slices ?? [];
+  if (slices.length > 8) throw new Error('at most 8 remaining-account slices');
+  if (input.minBinId > input.maxBinId) throw new Error('min bin id must not exceed max bin id');
   return {
     tag: TAG.claimFees,
     name: 'claim_fees',
-    dataHex: frame(TAG.claimFees, Buffer.concat([i32(input.minBinId), i32(input.maxBinId)])),
+    dataHex: frame(
+      TAG.claimFees,
+      Buffer.concat([
+        i32(input.minBinId),
+        i32(input.maxBinId),
+        u8(slices.length),
+        Buffer.concat(slices.map(([type, length]) => Buffer.from([type, length]))),
+      ]),
+    ),
     accounts: [
       'authority',
       'reserve',
@@ -159,6 +174,7 @@ export function claimFees(input: { minBinId: number; maxBinId: number }): Instru
       'memoProgram',
       'eventAuthority',
       'dlmmProgram',
+      '...hooksAndBinArrays',
     ],
   };
 }

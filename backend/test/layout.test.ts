@@ -128,8 +128,13 @@ describe('instruction encoders', () => {
   it('encodes DLMM passthrough arguments', () => {
     const claim = claimFees({ minBinId: -10, maxBinId: 10 });
     expect(tagOf(claim)).toBe(10);
-    expect(claim.dataHex).toBe('0a' + 'f6ffffff' + '0a000000');
-    expect(claim.accounts).toHaveLength(15);
+    expect(claim.dataHex).toBe('0a' + 'f6ffffff' + '0a000000' + '00');
+    expect(claim.accounts).toHaveLength(16);
+
+    const claimWithHooks = claimFees({ minBinId: 0, maxBinId: 69, slices: [[1, 2]] });
+    expect(tagOf(claimWithHooks)).toBe(10);
+    expect(claimWithHooks.dataHex).toBe('0a' + '00000000' + '45000000' + '01' + '0102');
+    expect(() => claimFees({ minBinId: 5, maxBinId: 4 })).toThrow();
 
     const add = addLiquidity({
       amountX: 1n,

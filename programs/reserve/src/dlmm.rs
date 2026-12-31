@@ -1,5 +1,5 @@
 use pinocchio::{
-    cpi::{invoke_signed, invoke_signed_with_bounds, Signer},
+    cpi::{invoke_signed_with_bounds, Signer},
     error::ProgramError,
     instruction::{InstructionAccount, InstructionView},
     AccountView, ProgramResult,
@@ -22,12 +22,18 @@ pub struct LiquidityArgs {
     pub parameters: [u8; 64],
 }
 
-pub fn claim_fee_data(min_bin_id: i32, max_bin_id: i32) -> [u8; 20] {
-    let mut data = [0u8; 20];
+fn claim_fee_data(
+    min_bin_id: i32,
+    max_bin_id: i32,
+    slices: &[(u8, u8)],
+) -> Result<([u8; 40], usize), ProgramError> {
+    let mut data = [0u8; 40];
     data[0..8].copy_from_slice(&CLAIM_FEE2);
     data[8..12].copy_from_slice(&min_bin_id.to_le_bytes());
     data[12..16].copy_from_slice(&max_bin_id.to_le_bytes());
-    data
+    let mut cursor = 16usize;
+    push_slices(&mut data, &mut cursor, slices)?;
+    Ok((data, cursor))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -46,12 +52,18 @@ pub fn claim_fee2(
     token_program_y: &AccountView,
     memo_program: &AccountView,
     event_authority: &AccountView,
+    remaining: &[AccountView],
+    slices: &[(u8, u8)],
     min_bin_id: i32,
     max_bin_id: i32,
     signers: &[Signer],
 ) -> ProgramResult {
-    let data = claim_fee_data(min_bin_id, max_bin_id);
-    let accounts = [
+    let (data, len) = claim_fee_data(min_bin_id, max_bin_id, slices)?;
+    let total = 14 + remaining.len();
+    if total > MAX_CPI_ACCOUNTS {
+        return Err(ProgramError::InvalidArgument);
+    }
+    let fixed = [
         InstructionAccount::writable(lb_pair.address()),
         InstructionAccount::writable(position.address()),
         InstructionAccount::readonly_signer(sender.address()),
@@ -67,28 +79,39 @@ pub fn claim_fee2(
         InstructionAccount::readonly(event_authority.address()),
         InstructionAccount::readonly(dlmm_program.address()),
     ];
+    let mut views: [&AccountView; MAX_CPI_ACCOUNTS] = [dlmm_program; MAX_CPI_ACCOUNTS];
+    views[0] = lb_pair;
+    views[1] = position;
+    views[2] = sender;
+    views[3] = reserve_x;
+    views[4] = reserve_y;
+    views[5] = user_token_x;
+    views[6] = user_token_y;
+    views[7] = token_x_mint;
+    views[8] = token_y_mint;
+    views[9] = token_program_x;
+    views[10] = token_program_y;
+    views[11] = memo_program;
+    views[12] = event_authority;
+    views[13] = dlmm_program;
+    for (index, account) in remaining.iter().enumerate() {
+        views[14 + index] = account;
+    }
+    let mut all: [InstructionAccount; MAX_CPI_ACCOUNTS] =
+        core::array::from_fn(|_| InstructionAccount::readonly(dlmm_program.address()));
+    for (index, account) in fixed.iter().enumerate() {
+        all[index] =
+            InstructionAccount::new(account.address, account.is_writable, account.is_signer);
+    }
+    for (index, account) in remaining.iter().enumerate() {
+        all[14 + index] = InstructionAccount::new(account.address(), account.is_writable(), false);
+    }
     let instruction = InstructionView {
         program_id: dlmm_program.address(),
-        data: &data,
-        accounts: &accounts,
+        data: &data[..len],
+        accounts: &all[..total],
     };
-    let views: [&AccountView; 14] = [
-        lb_pair,
-        position,
-        sender,
-        reserve_x,
-        reserve_y,
-        user_token_x,
-        user_token_y,
-        token_x_mint,
-        token_y_mint,
-        token_program_x,
-        token_program_y,
-        memo_program,
-        event_authority,
-        dlmm_program,
-    ];
-    invoke_signed(&instruction, &views, signers)
+    invoke_signed_with_bounds::<MAX_CPI_ACCOUNTS, _>(&instruction, &views[..total], signers)
 }
 
 fn push_slices(

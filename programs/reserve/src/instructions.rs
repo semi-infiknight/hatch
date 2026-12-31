@@ -854,7 +854,19 @@ pub fn claim_fees(
     require_key(account_at(accounts, 3)?, &reserve.position)?;
 
     let min_bin_id = read_i32(data, 0)?;
-    let max_bin_id = read_i32(data, 1)?;
+    let max_bin_id = read_i32(data, 4)?;
+    if min_bin_id > max_bin_id {
+        return Err(to_program_error(reserve_core::Error::InvalidParam));
+    }
+    let slice_count = read_u8(data, 8)? as usize;
+    let mut slices = [(0u8, 0u8); 8];
+    if slice_count > slices.len() {
+        return Err(ProgramError::InvalidInstructionData);
+    }
+    for (index, slot) in slices.iter_mut().take(slice_count).enumerate() {
+        let offset = 9 + index * 2;
+        *slot = (read_u8(data, offset)?, read_u8(data, offset + 1)?);
+    }
 
     let token_x = *account_at(accounts, 8)?.address().as_array();
     let token_y = *account_at(accounts, 9)?.address().as_array();
@@ -866,16 +878,8 @@ pub fn claim_fees(
         return Err(to_program_error(reserve_core::Error::InvalidAccount));
     };
 
-    let user_token_x_account = if quote_is_x {
-        account_at(accounts, 4)?
-    } else {
-        account_at(accounts, 6)?
-    };
-    let user_token_y_account = if quote_is_x {
-        account_at(accounts, 5)?
-    } else {
-        account_at(accounts, 7)?
-    };
+    let user_token_x_account = account_at(accounts, 6)?;
+    let user_token_y_account = account_at(accounts, 7)?;
 
     let quote_before = if quote_is_x {
         token_amount(user_token_x_account)?
@@ -896,6 +900,9 @@ pub fn claim_fees(
         Seed::from(seed_slices[2]),
     ];
     let signer_seeds = [Signer::from(&seed_objects)];
+    let remaining = accounts
+        .get(15..)
+        .ok_or(ProgramError::NotEnoughAccountKeys)?;
     dlmm::claim_fee2(
         dlmm_program,
         account_at(accounts, 2)?,
@@ -903,28 +910,30 @@ pub fn claim_fees(
         reserve_account,
         account_at(accounts, 4)?,
         account_at(accounts, 5)?,
-        account_at(accounts, 6)?,
-        account_at(accounts, 7)?,
+        user_token_x_account,
+        user_token_y_account,
         account_at(accounts, 8)?,
         account_at(accounts, 9)?,
         account_at(accounts, 10)?,
         account_at(accounts, 11)?,
         account_at(accounts, 12)?,
         account_at(accounts, 13)?,
+        remaining,
+        &slices[..slice_count],
         min_bin_id,
         max_bin_id,
         &signer_seeds,
     )?;
 
     let quote_after = if quote_is_x {
-        token_amount(accounts.get(4).ok_or(ProgramError::NotEnoughAccountKeys)?)?
+        token_amount(account_at(accounts, 6)?)?
     } else {
-        token_amount(accounts.get(6).ok_or(ProgramError::NotEnoughAccountKeys)?)?
+        token_amount(account_at(accounts, 7)?)?
     };
     let base_after = if quote_is_x {
-        token_amount(accounts.get(5).ok_or(ProgramError::NotEnoughAccountKeys)?)?
+        token_amount(account_at(accounts, 7)?)?
     } else {
-        token_amount(accounts.get(7).ok_or(ProgramError::NotEnoughAccountKeys)?)?
+        token_amount(account_at(accounts, 6)?)?
     };
 
     reserve.fees_quote_accrued = reserve
