@@ -60,9 +60,11 @@ creation, rent logic and Token-2022 extension handling while remaining forge-pro
 Program id `LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`. CPI is hand-encoded against the published IDL
 (`dlmm 0.13.1`): anchor discriminators plus Borsh arguments, no SDK dependency on-chain.
 
-* `claim_fee2` — 14 fixed accounts, `min/max_bin_id` arguments, empty remaining-accounts info. The program measures
-  the reserve's token balances before and after the CPI, so `fees_quote_accrued` and `fees_base_accrued` track what
-  actually landed rather than trusting an event.
+* `claim_fee2` — 14 fixed accounts plus the bin arrays covering the claimed range as remaining accounts; the arguments
+  are `min/max_bin_id` followed by an explicit `remaining_accounts_info` slice table, which the program writes even when
+  it is empty because the instruction will not deserialize without it. The program measures the reserve's own token
+  accounts before and after the CPI, so `fees_quote_accrued` and `fees_base_accrued` track what actually landed rather
+  than trusting an event.
 * `add_liquidity_by_strategy2` / `remove_liquidity2` — fixed accounts plus bin arrays passed through as remaining
   accounts, with the strategy parameters and slice descriptors supplied by the position manager. The CPI builds a
   20-slot account table (14 fixed, 6 remaining) to stay inside the 4 KiB SBF stack frame, and returns

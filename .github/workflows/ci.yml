@@ -54,4 +54,5 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npx tsc -p tsconfig.json --noEmit
+      - run: npx tsc -p tsconfig.scripts.json --noEmit
       - run: npx vitest run

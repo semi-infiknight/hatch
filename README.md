@@ -26,6 +26,7 @@ tokenized stock, market-made on Meteora DLMM, and funded into physical inventory
 | `docs/THREAT-MODEL.md` | Attacks and the guard for each |
 | `fixtures/reserve-account.hex` | Committed `Reserve` account bytes, decoded by both Rust and TypeScript tests |
 | `programs/mock-token` | Minimal SPL-token-compatible program so the harness can move real tokens |
+| `backend/scripts/devnet-dlmm.ts` | Devnet rehearsal of the three DLMM CPIs against a live pair (simulate first, `--send` to commit) |
 | `.github/workflows/ci.yml` | fmt, clippy `-D warnings`, SBF build, Rust tests, backend typecheck + tests |
 | `docs/RUNBOOK.md` | Devnet bring-up, mainnet readiness gates, fulfilment operations |
 
@@ -38,7 +39,8 @@ cargo test --workspace              # 21 example + 8 property + 1 fixture + 7 li
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build --workspace             # host build of the on-chain program
 cd backend && npm install
-npx vitest run                      # 27 tests: payload, account layout, encoders, planner, oracle
+npx vitest run                      # payload, account layout, encoders, planner, oracle, DLMM layouts
+npm run devnet:dlmm -- --program <id> --base-mint <mint>   # devnet DLMM CPI rehearsal, simulates by default
 npx tsc -p tsconfig.json --noEmit   # typecheck
 ```
 

@@ -18,6 +18,35 @@ solana program deploy target/deploy/reserve_program.so --program-id keys/program
 7. Fund the position with `add_liquidity` from the reserve's own accounts; this is the launch.
 8. Publish the first attestation (`kind = prices`) and crank `refresh_nav`.
 
+### Rehearsing the DLMM CPIs
+
+`backend/scripts/devnet-dlmm.ts` drives the three hand-encoded CPIs against the deployed program and a live pair. It
+simulates by default and only spends rent and fees when `--send` is passed.
+
+```bash
+cd backend && npm install
+npx tsx scripts/devnet-dlmm.ts \
+  --program <deployed program id> \
+  --base-mint <reserve base mint> \
+  --keypair keys/authority.json \
+  --span 3 --add-bps 1000 --strategy spot
+```
+
+The harness refuses any cluster whose genesis hash is not devnet, then checks the reserve decodes and is `ACTIVE`, that
+this keypair is its authority, that the bound pair trades the reserve's quote against its base, that the position belongs
+to the reserve PDA, and that the reserve vaults are funded. It derives the bin arrays covering the band around the active
+bin, budgets them against the 20-slot CPI table, and then runs:
+
+| Phase | Instruction | Assertion after landing |
+| --- | --- | --- |
+| add | `add_liquidity` | position liquidity shares did not fall |
+| claim | `claim_fees` | `fees_quote_accrued` and `fees_base_accrued` moved by exactly the vault deltas, DLMM claim counters agree |
+| remove | `remove_liquidity` | position liquidity shares did not grow |
+
+`--skip add`, `--skip claim`, `--skip remove` isolate one leg. `--single-sided-x` switches the strategy blob to the
+one-sided flag; `--strategy curve|bidask` selects the other ImBalanced variants. Run it twice: once simulating, then with
+`--send` once the logs are clean.
+
 ## 2. Mainnet readiness gates
 
 | Gate | Requirement |
